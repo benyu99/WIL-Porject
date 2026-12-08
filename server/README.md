@@ -4,9 +4,12 @@ Express + PostgreSQL backend for the campaign platform. Implements the
 authentication and campaign CRUD scope (FR-02, FR-03, NFR-03):
 
 - User registration and login with **bcrypt**-hashed passwords.
-- JWT authentication (`Authorization: Bearer <token>`).
+- JWT authentication (`Authorization: Bearer <token>`) with role-based access.
+- User roles: `USER`, `SMALL_BUSINESS_OWNER`, `ADMIN`.
 - Campaign **create / read / update / delete** endpoints with owner-only
   authorization for updates and deletes.
+- Campaign moderation: new campaigns start as `PENDING`; administrators
+  approve or reject them through `/api/admin/campaigns`.
 - Campaign categories (seeded, read-only API).
 - Security: parameterized queries via Prisma (no SQL string building),
   Helmet headers, CORS allow-list, request validation with zod, auth rate
@@ -31,16 +34,16 @@ API reference: [`docs/API.md`](docs/API.md).
 ```
 server/
 ├── prisma/
-│   ├── schema.prisma          # User / Category / Campaign models
+│   ├── schema.prisma          # User / Category / Campaign models + roles/approval enums
 │   ├── migrations/            # SQL migrations (committed)
-│   └── seed.js                # Seed categories (idempotent)
+│   └── seed.js                # Seed categories + initial admin (idempotent)
 ├── src/
 │   ├── app.js                 # Express app: middleware + routes
 │   ├── server.js              # HTTP listener + graceful shutdown
 │   ├── config/env.js          # Env validation
 │   ├── lib/prisma.js          # Prisma client
-│   ├── middleware/            # auth, validate, error handlers
-│   ├── routes/                # /api/auth, /api/campaigns, /api/categories
+│   ├── middleware/            # auth, roles, validate, error handlers
+│   ├── routes/                # /api/auth, /api/campaigns, /api/categories, /api/admin
 │   ├── controllers/           # Request handlers
 │   ├── validators/            # zod schemas
 │   └── utils/                 # password, jwt, serializers, errors
@@ -60,7 +63,7 @@ npm install                 # runs `prisma generate` via postinstall
 cp .env.example .env        # Windows: copy .env.example .env
 # edit .env: DATABASE_URL and JWT_SECRET are required
 npm run db:deploy           # create tables from prisma/migrations
-npm run db:seed             # insert categories
+npm run db:seed             # insert categories + admin (if ADMIN_* is set)
 npm run dev                 # http://localhost:3100
 ```
 
@@ -82,8 +85,9 @@ Register, log in and create a campaign with the examples in
 
 Import [`docs/postman_collection.json`](docs/postman_collection.json) into
 Postman and follow [`docs/manual-testing.md`](docs/manual-testing.md). The
-collection covers the happy path, ownership (`403`) and validation (`400`)
-scenarios and fills in tokens/IDs automatically.
+collection covers roles, campaign approval, ownership (`403`) and validation
+(`400`) scenarios and fills in tokens/IDs automatically. Set `adminEmail` and
+`adminPassword` in the collection variables to match the seeded admin.
 
 ### Environment variables
 
@@ -95,6 +99,8 @@ scenarios and fills in tokens/IDs automatically.
 | `CORS_ORIGIN` | no | Comma-separated browser origins allowed to call the API (Vercel domain + localhost). Default `http://localhost:5173`. `*.vercel.app` previews are always allowed. |
 | `PORT` | no | Default `3100`. Render injects it automatically. |
 | `NODE_ENV` | no | `development` or `production`. |
+| `ADMIN_EMAIL` | no | Email of the initial administrator created by the seed. |
+| `ADMIN_PASSWORD` | no | Password used only when creating the admin account; an existing account's password is never overwritten. |
 
 `.env` must never be committed (it is in `.gitignore`).
 
@@ -127,9 +133,12 @@ scenarios and fills in tokens/IDs automatically.
    | `JWT_EXPIRES_IN` | `7d` |
    | `CORS_ORIGIN` | `https://<your-app>.vercel.app` (comma-separate multiple origins) |
    | `NODE_ENV` | `production` |
+   | `ADMIN_EMAIL` | email for the initial administrator |
+   | `ADMIN_PASSWORD` | strong password for the initial administrator |
 
-7. Deploy. The first deploy applies the committed migration and inserts the
-   default categories.
+7. Deploy. The first deploy applies the committed migrations, inserts the
+   default categories and creates the administrator from `ADMIN_EMAIL` /
+   `ADMIN_PASSWORD`.
 
 ### 3. Verify the deployment
 
@@ -179,9 +188,12 @@ and that the database is in the same region as the service.
 - zod validation strips unknown fields (prevents mass assignment) and bounds
   input lengths.
 - Auth endpoints are rate-limited (30 failed attempts / 15 min / IP).
+- Admin endpoints require `role = ADMIN`; the role is read from the database on
+  every request.
+- New campaigns are invisible to the public until an administrator approves
+  them; owners and admins can still read pending/rejected campaigns.
 - JWTs expire; `JWT_SECRET` stays in Render environment variables.
-- Not financial advice: TLS is terminated by Render, so production traffic is
-  HTTPS automatically.
+- TLS is terminated by Render, so production traffic is HTTPS automatically.
 
 ## Scripts
 

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -23,6 +24,35 @@ async function main() {
     });
   }
   console.log(`Seeded ${categories.length} categories.`);
+
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (adminEmail && adminPassword) {
+    const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
+
+    if (!existing) {
+      await prisma.user.create({
+        data: {
+          name: 'Administrator',
+          email: adminEmail,
+          passwordHash: await bcrypt.hash(adminPassword, 10),
+          role: 'ADMIN',
+        },
+      });
+      console.log(`Created admin account ${adminEmail}.`);
+    } else if (existing.role !== 'ADMIN') {
+      await prisma.user.update({
+        where: { email: adminEmail },
+        data: { role: 'ADMIN' },
+      });
+      console.log(`Promoted existing account ${adminEmail} to ADMIN.`);
+    } else {
+      console.log(`Admin account ${adminEmail} already exists.`);
+    }
+  } else {
+    console.log('ADMIN_EMAIL/ADMIN_PASSWORD not set; skipping admin seed.');
+  }
 }
 
 main()

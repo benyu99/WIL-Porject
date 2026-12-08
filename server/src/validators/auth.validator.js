@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const REGISTRATION_ROLES = ['USER', 'SMALL_BUSINESS_OWNER'];
+
 const emailField = z
   .string()
   .trim()
@@ -14,6 +16,11 @@ export const registerSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters.')
     .max(72, 'Password must be at most 72 characters.'),
+  role: z.enum(REGISTRATION_ROLES, {
+    errorMap: () => ({
+      message: `Role must be one of: ${REGISTRATION_ROLES.join(', ')}.`,
+    }),
+  }).default('USER'),
 });
 
 export const loginSchema = z.object({
