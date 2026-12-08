@@ -38,9 +38,9 @@ Every error uses the same envelope:
 | 204 | Deleted (empty body) |
 | 400 | Validation error / invalid reference / invalid id |
 | 401 | Missing, invalid or expired token, wrong credentials |
-| 403 | Authenticated but not the owner of the resource |
+| 403 | Authenticated but not allowed (wrong role or not the owner) |
 | 404 | Resource or route not found |
-| 409 | Email already registered / unique conflict |
+| 409 | Conflict (email already registered, campaign already reviewed) |
 | 413 | Request body too large |
 | 429 | Too many failed auth attempts (15 min window) |
 | 500 | Unexpected server error |
@@ -56,11 +56,12 @@ Error codes: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONF
   "id": "b3f1c2d4-...",
   "name": "Jiacheng",
   "email": "jiacheng@example.com",
+  "role": "USER",
   "createdAt": "2026-11-09T00:00:00.000Z"
 }
 ```
 
-`passwordHash` is never returned by any endpoint.
+`role` is one of `USER`, `SMALL_BUSINESS_OWNER`, `ADMIN`. `passwordHash` is never returned by any endpoint.
 
 ### Category
 
@@ -78,6 +79,10 @@ Error codes: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONF
   "description": "Funding water filters for three villages.",
   "goalAmount": 5000,
   "status": "active",
+  "approvalStatus": "APPROVED",
+  "rejectionReason": null,
+  "reviewedAt": "2026-11-10T09:00:00.000Z",
+  "reviewedBy": { "id": "admin-uuid", "name": "Administrator" },
   "startDate": "2026-11-01",
   "endDate": "2027-03-31",
   "category": { "id": 1, "name": "Community", "slug": "community" },
@@ -90,7 +95,10 @@ Error codes: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONF
 - `goalAmount` is a number (or `null`).
 - `startDate` / `endDate` are `YYYY-MM-DD` strings (or `null`).
 - `status` is one of `draft`, `active`, `completed`.
+- `approvalStatus` is one of `PENDING`, `APPROVED`, `REJECTED`.
+- `rejectionReason` is set only when `approvalStatus = REJECTED`.
 - `category` can be `null` if no category was selected.
+- `reviewedBy` is `null` until an administrator reviews the campaign.
 
 ---
 
@@ -107,6 +115,7 @@ Request body:
 | `name` | string | required, 1–100 chars |
 | `email` | string | required, valid email, unique, stored lowercase |
 | `password` | string | required, 8–72 chars |
+| `role` | `USER` \| `SMALL_BUSINESS_OWNER` | optional, defaults to `USER`; `ADMIN` is rejected |
 
 ```bash
 curl -X POST http://localhost:3100/api/auth/register \
@@ -118,7 +127,7 @@ Response `201`:
 
 ```json
 {
-  "user": { "id": "b3f1...", "name": "Jiacheng", "email": "jiacheng@example.com", "createdAt": "2026-11-09T00:00:00.000Z" },
+  "user": { "id": "b3f1...", "name": "Jiacheng", "email": "jiacheng@example.com", "role": "USER", "createdAt": "2026-11-09T00:00:00.000Z" },
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 ```
@@ -144,7 +153,7 @@ Requires `Authorization`. Returns the current user, used to restore the session 
 Response `200`:
 
 ```json
-{ "user": { "id": "b3f1...", "name": "Jiacheng", "email": "jiacheng@example.com", "createdAt": "..." } }
+{ "user": { "id": "b3f1...", "name": "Jiacheng", "email": "jiacheng@example.com", "role": "USER", "createdAt": "..." } }
 ```
 
 ---
@@ -172,7 +181,7 @@ Response `200`:
 
 ### GET /api/campaigns
 
-Public. Returns a paginated list of campaigns, newest first.
+Public. Returns a paginated list of **approved** campaigns, newest first. Pending and rejected campaigns are not included.
 
 Query parameters:
 
@@ -200,14 +209,14 @@ Response `200`:
 
 ### GET /api/campaigns/:id
 
-Public. `id` must be a UUID; anything else returns `400 VALIDATION_ERROR`.
+Public for approved campaigns. Owners can read their own pending/rejected campaign; administrators can read any campaign. Other users receive `404 NOT_FOUND`.
 
 Response `200`: `{ "campaign": { ... } }`
 Errors: `400 VALIDATION_ERROR`, `404 NOT_FOUND`.
 
 ### POST /api/campaigns
 
-Requires `Authorization`. The campaign owner is always the authenticated user; any `ownerId` field in the body is ignored.
+Requires `Authorization` with role `USER` or `SMALL_BUSINESS_OWNER`. The campaign owner is always the authenticated user; any `ownerId` field in the body is ignored. New campaigns are created with `status = draft` and `approvalStatus = PENDING` and become public only after an administrator approves them.
 
 Request body:
 
@@ -241,7 +250,7 @@ Errors: `400 VALIDATION_ERROR`, `400 INVALID_CATEGORY`, `400 INVALID_DATE_RANGE`
 
 ### PATCH /api/campaigns/:id
 
-Requires `Authorization` **and ownership**. Only the campaign's `ownerId` may update it; anyone else gets `403 FORBIDDEN`. The body is a partial update — send only the fields to change. `title` cannot be empty. Sending `null` clears `description`, `goalAmount`, `categoryId`, `startDate` or `endDate`.
+Requires `Authorization` **and ownership**. Only the campaign's `ownerId` may update it; anyone else gets `403 FORBIDDEN`. The body is a partial update — send only the fields to change. `title` cannot be empty. Sending `null` clears `description`, `goalAmount`, `categoryId`, `startDate` or `endDate`. Editing a content field on an `APPROVED` or `REJECTED` campaign resets its `approvalStatus` to `PENDING` (and clears the rejection reason); status-only changes do not reset it.
 
 ```bash
 curl -X PATCH http://localhost:3100/api/campaigns/$CAMPAIGN_ID \
@@ -262,6 +271,59 @@ Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`.
 
 ---
 
+## Admin endpoints
+
+All admin endpoints require a valid JWT whose user has `role = ADMIN`. The
+initial administrator is created by the seed from `ADMIN_EMAIL` and
+`ADMIN_PASSWORD`; there is no public admin registration.
+
+### GET /api/admin/campaigns
+
+Returns every campaign, including pending and rejected ones, newest first.
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `page` | integer ≥ 1 | 1 | Page number |
+| `limit` | integer 1–50 | 20 | Page size |
+| `approvalStatus` | `PENDING` \| `APPROVED` \| `REJECTED` | – | Filter by moderation state |
+| `status` | `draft` \| `active` \| `completed` | – | Filter by lifecycle status |
+
+```bash
+curl "http://localhost:3100/api/admin/campaigns?approvalStatus=PENDING" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+Response `200`: `{ "items": [ ... ], "total": 3, "page": 1, "limit": 20 }`
+
+### PATCH /api/admin/campaigns/:id/approval
+
+Approves or rejects a campaign that is currently `PENDING`.
+
+Approve:
+
+```json
+{ "decision": "APPROVED" }
+```
+
+Reject (reason required):
+
+```json
+{ "decision": "REJECTED", "reason": "Budget breakdown is missing." }
+```
+
+Effects:
+
+- `APPROVED`: `approvalStatus` becomes `APPROVED`, `status` becomes `active`
+  when it was `draft`, `reviewedAt` and `reviewedBy` are recorded.
+- `REJECTED`: `approvalStatus` becomes `REJECTED`, `status` returns to `draft`,
+  and `rejectionReason` stores the reason.
+
+Errors: `400 VALIDATION_ERROR` (invalid decision, missing rejection reason),
+`401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `409 CONFLICT`
+(campaign has already been reviewed).
+
+---
+
 ## Health endpoints
 
 | Method | Path | Description |
@@ -275,7 +337,8 @@ Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`.
 
 - Set the API base URL in the React app via a Vercel environment variable, e.g. `VITE_API_URL=https://<service>.onrender.com`, then call `${import.meta.env.VITE_API_URL}/api/...`.
 - Store the JWT (e.g. `localStorage`) and attach `Authorization: Bearer <token>`.
-- Registration/login/`me` return the same `user` object shape, so the frontend can use one type.
+- Registration/login/`me` return the same `user` object shape (including `role`), so the frontend can use one type. Use `role` to show the admin queue, business-owner badge, or normal user experience.
 - On `401`, clear the token and redirect to login.
-- On `403` for campaign updates, the current user is not the owner.
+- On `403`, the user is authenticated but lacks the role or ownership.
+- After creating or editing a campaign, show its `approvalStatus` (`PENDING`, `APPROVED`, `REJECTED`) and `rejectionReason` to the owner.
 - The API allows the production Vercel domain, `*.vercel.app` preview URLs and `localhost` for CORS. Add a custom domain to `CORS_ORIGIN` on Render.

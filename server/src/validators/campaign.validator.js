@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const CAMPAIGN_STATUSES = ['draft', 'active', 'completed'];
+export const APPROVAL_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'];
 
 const toNullIfEmpty = (value) => (value === '' ? null : value);
 
@@ -87,3 +88,41 @@ export const listCampaignsQuerySchema = z.object({
 export const campaignIdParamsSchema = z.object({
   id: z.string().uuid('Campaign id must be a valid UUID.'),
 });
+
+export const adminListCampaignsQuerySchema = z.object({
+  page: z.preprocess(toUndefinedIfEmpty, z.coerce.number().int().min(1).default(1)),
+  limit: z.preprocess(
+    toUndefinedIfEmpty,
+    z.coerce.number().int().min(1).max(50).default(20),
+  ),
+  approvalStatus: z.preprocess(
+    toUndefinedIfEmpty,
+    z.enum(APPROVAL_STATUSES, {
+      errorMap: () => ({
+        message: `approvalStatus must be one of: ${APPROVAL_STATUSES.join(', ')}.`,
+      }),
+    }).optional(),
+  ),
+  status: z.preprocess(toUndefinedIfEmpty, z.enum(CAMPAIGN_STATUSES).optional()),
+});
+
+export const reviewCampaignSchema = z
+  .object({
+    decision: z.enum(['APPROVED', 'REJECTED'], {
+      errorMap: () => ({ message: 'Decision must be APPROVED or REJECTED.' }),
+    }),
+    reason: z
+      .string()
+      .trim()
+      .max(500, 'Rejection reason must be at most 500 characters.')
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.decision === 'REJECTED' && !data.reason) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['reason'],
+        message: 'A rejection reason is required.',
+      });
+    }
+  });
