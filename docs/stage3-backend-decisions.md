@@ -168,6 +168,10 @@ Errors: `400` invalid decision/reason, `401` no token, `403` not admin,
   pending visibility, approval/rejection, 403/404/409 paths and edit resets.
 - Postman collection executed with Newman: 31 requests, 43 assertions,
   0 failures.
-- Production deployment: pending the Render redeploy that applies the new
-  migration and the `ADMIN_EMAIL` / `ADMIN_PASSWORD` environment variables.
+- Code pushed to `main` (commit `3ce8d64`); Render redeployed successfully.
+- Production checks: `/health` returns 200; `/api/admin/campaigns` returns 401
+  without a token, confirming the new admin router is live.
+- Remaining operational step: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the
+  Render Web Service environment and redeploy once, so the seed creates the
+  first administrator account.
 
