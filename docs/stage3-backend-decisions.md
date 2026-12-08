@@ -148,7 +148,9 @@ Errors: `400` invalid decision/reason, `401` no token, `403` not admin,
 
 - [x] Register as `USER` and as `SMALL_BUSINESS_OWNER`; role returned.
 - [x] Register with `ADMIN` is rejected.
-- [x] Admin seed works and is idempotent.
+- [x] Admin seed works and is idempotent (verified locally).
+- [x] Admin login on Render returns `role = ADMIN`.
+- [x] Render admin can approve and reject; full Postman suite passes (31/43).
 - [x] New campaign is `PENDING` and absent from public list.
 - [x] Owner and admin can view pending; other users get 404.
 - [x] Admin can approve and reject (reason required).
@@ -168,10 +170,34 @@ Errors: `400` invalid decision/reason, `401` no token, `403` not admin,
   pending visibility, approval/rejection, 403/404/409 paths and edit resets.
 - Postman collection executed with Newman: 31 requests, 43 assertions,
   0 failures.
-- Code pushed to `main` (commit `3ce8d64`); Render redeployed successfully.
-- Production checks: `/health` returns 200; `/api/admin/campaigns` returns 401
-  without a token, confirming the new admin router is live.
-- Remaining operational step: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the
-  Render Web Service environment and redeploy once, so the seed creates the
-  first administrator account.
+- Code pushed to `main` (commits `3ce8d64`, `6612256`, `49f170e`);
+  Render redeployed successfully.
+- Production checks: `/health` 200, `/health/db` 200, `/api/admin/campaigns`
+  401 without a token.
+- Postman collection executed against Render with the seeded administrator:
+  **31 requests, 43 assertions, 0 failures** (11 seconds).
+- Verified on production: admin login (`role = ADMIN`), pending visibility,
+  approval, rejection with reason, 400 without reason, 404 for anonymous
+  pending/rejected reads, 409 re-review, 403 for non-admin admin routes and
+  admin campaign creation, and content-edit resets to `PENDING`.
+- Existing campaigns were backfilled to `APPROVED` by the Stage 3 migration.
+
+## 9. Admin account on the current Render deployment
+
+The current demo deployment does not use the environment-variable seed because
+the development machine has no Render dashboard or API access. Instead:
+
+- **Email:** `stage3.admin@campaignconnect.test`
+- **Method:** the account was registered through the public API as a normal
+  user, then migration `20261209010000_bootstrap_admin_promotion` promoted it
+  to `ADMIN` during the Render deploy.
+- **Password:** not stored in this repository or in this document. It is held
+  by the project owner; rotate it before any real deployment.
+- **Recommended production path:** set `ADMIN_EMAIL` / `ADMIN_PASSWORD` and let
+  the seed create the administrator. If the email already exists, the seed
+  promotes it but does not overwrite its password.
+
+This bootstrap migration is environment-specific and exists only to unblock
+the course deployment; it can be removed for a clean production setup.
+
 

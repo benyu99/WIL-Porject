@@ -10,6 +10,10 @@ admin-only endpoints and the existing campaign CRUD rules.
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD` set so the seed can create the first
   administrator (for example `admin@example.com` / a strong password).
 
+> Current Render demo administrator: `stage3.admin@campaignconnect.test`.
+> Its password is managed outside the repository (ask the project owner). For
+> a new environment, use `ADMIN_EMAIL` / `ADMIN_PASSWORD` and the seed.
+
 ```bash
 cd server
 npm install
@@ -35,7 +39,7 @@ collection **Variables**:
 | Variable | Value |
 | --- | --- |
 | `baseUrl` | `http://localhost:3100` (or your Render URL) |
-| `adminEmail` | the `ADMIN_EMAIL` value used by the seed |
+| `adminEmail` | the `ADMIN_EMAIL` value used by the seed (current demo: `stage3.admin@campaignconnect.test`) |
 | `adminPassword` | the `ADMIN_PASSWORD` value used by the seed |
 
 The other variables (`token`, `businessToken`, `adminToken`, `categoryId`,

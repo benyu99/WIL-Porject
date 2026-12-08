@@ -140,6 +140,12 @@ collection covers roles, campaign approval, ownership (`403`) and validation
    default categories and creates the administrator from `ADMIN_EMAIL` /
    `ADMIN_PASSWORD`.
 
+   **Current course deployment note:** because dashboard access was unavailable
+   on the development machine, the initial Render administrator was bootstrapped
+   by registering the account through the public API and promoting it with the
+   one-time migration `20261209010000_bootstrap_admin_promotion`. New
+   environments should use `ADMIN_EMAIL` / `ADMIN_PASSWORD` and the seed instead.
+
 ### 3. Verify the deployment
 
 ```bash
