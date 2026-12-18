@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  createCampaignForAdmin,
   listCampaignsForAdmin,
   reviewCampaign,
 } from '../controllers/campaign.controller.js';
@@ -8,12 +9,19 @@ import { validate } from '../middleware/validate.js';
 import {
   adminListCampaignsQuerySchema,
   campaignIdParamsSchema,
+  createAdminCampaignSchema,
   reviewCampaignSchema,
 } from '../validators/campaign.validator.js';
 
 export const adminRouter = Router();
 
 adminRouter.use(requireAuth, requireRole('ADMIN'));
+
+adminRouter.post(
+  '/campaigns',
+  validate({ body: createAdminCampaignSchema }),
+  createCampaignForAdmin,
+);
 
 adminRouter.get(
   '/campaigns',

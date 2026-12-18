@@ -277,6 +277,33 @@ All admin endpoints require a valid JWT whose user has `role = ADMIN`. The
 initial administrator is created by the seed from `ADMIN_EMAIL` and
 `ADMIN_PASSWORD`; there is no public admin registration.
 
+### POST /api/admin/campaigns
+
+Creates a campaign owned by the authenticated administrator. Admin-created
+campaigns are immediately approved and active.
+
+Request body:
+
+```json
+{
+  "title": "Community Garden Weekend",
+  "description": "Help prepare the community garden for spring.",
+  "goalAmount": 1200,
+  "categoryId": 4,
+  "startDate": "2026-12-20",
+  "endDate": "2026-12-21"
+}
+```
+
+`title` is required. `description`, `goalAmount`, `categoryId`, `startDate`,
+and `endDate` are optional and follow the same rules as `POST /api/campaigns`.
+The server sets `owner` and `reviewedBy` to the authenticated administrator.
+
+Response `201`: `{ "campaign": { ... } }`
+
+Errors: `400 VALIDATION_ERROR`, `400 INVALID_CATEGORY`, `400 INVALID_DATE_RANGE`,
+`401 UNAUTHORIZED`, `403 FORBIDDEN`.
+
 ### GET /api/admin/campaigns
 
 Returns every campaign, including pending and rejected ones, newest first.

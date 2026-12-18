@@ -115,6 +115,40 @@ export const createCampaign = asyncHandler(async (req, res) => {
   res.status(201).json({ campaign: serializeCampaign(campaign) });
 });
 
+export const createCampaignForAdmin = asyncHandler(async (req, res) => {
+  const {
+    title,
+    description,
+    goalAmount,
+    categoryId,
+    startDate,
+    endDate,
+  } = req.body;
+
+  await ensureCategoryExists(categoryId);
+  assertValidDateRange(startDate, endDate);
+
+  const campaign = await prisma.campaign.create({
+    data: {
+      title,
+      description,
+      goalAmount,
+      categoryId,
+      status: 'active',
+      approvalStatus: 'APPROVED',
+      rejectionReason: null,
+      reviewedAt: new Date(),
+      reviewedById: req.user.id,
+      startDate,
+      endDate,
+      ownerId: req.user.id,
+    },
+    include: campaignInclude,
+  });
+
+  res.status(201).json({ campaign: serializeCampaign(campaign) });
+});
+
 export const updateCampaign = asyncHandler(async (req, res) => {
   const { id } = req.validatedParams;
   const updates = req.body;

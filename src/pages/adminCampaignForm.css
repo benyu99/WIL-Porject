@@ -1,0 +1,123 @@
+.admin-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.admin-form-panel {
+  max-width: 860px;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 8px 28px rgba(26, 34, 51, .05);
+}
+
+.admin-form-intro {
+  margin-bottom: 1.5rem;
+}
+
+.admin-form-intro h2 {
+  font-size: 1.5rem;
+}
+
+.admin-form-intro p {
+  margin: .4rem 0 0;
+  color: var(--muted);
+}
+
+.admin-campaign-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 1rem;
+}
+
+.admin-form-field {
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  min-width: 0;
+}
+
+.admin-form-field-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-form-field label {
+  font-size: .94rem;
+  font-weight: 700;
+}
+
+.admin-form-field label span {
+  color: #b42335;
+}
+
+.admin-form-field input,
+.admin-form-field select,
+.admin-form-field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: .65rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.admin-form-field textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+.admin-form-field input:disabled,
+.admin-form-field select:disabled,
+.admin-form-field textarea:disabled {
+  background: #f1f3f6;
+  color: var(--muted);
+}
+
+.admin-field-hint {
+  justify-self: end;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.admin-currency-input {
+  position: relative;
+}
+
+.admin-currency-input span {
+  position: absolute;
+  top: 50%;
+  left: .75rem;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+
+.admin-currency-input input {
+  padding-left: 1.65rem;
+}
+
+.admin-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: .5rem;
+}
+
+@media (max-width: 680px) {
+  .admin-campaign-form {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-field-wide {
+    grid-column: auto;
+  }
+
+  .admin-page-header {
+    align-items: flex-start;
+  }
+}

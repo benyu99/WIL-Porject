@@ -51,6 +51,8 @@ export const createCampaignSchema = z.object({
   endDate: dateField,
 });
 
+export const createAdminCampaignSchema = createCampaignSchema.omit({ status: true });
+
 export const updateCampaignSchema = z
   .object({
     title: z

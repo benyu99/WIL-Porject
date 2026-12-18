@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import Header from './components/Header'
 import LandingPage from './pages/LandingPage'
 import CampaignList from './pages/CampaignList'
+import AdminDashboard from './pages/AdminDashboard'
+import AdminCampaignForm from './pages/AdminCampaignForm'
 import LoginPage from './pages/login'
 import RegisterPage from './pages/RegisterPage'
 import { useAuth } from './hooks/useAuth'
@@ -18,6 +20,10 @@ function parseHash() {
   const params = new URLSearchParams(query)
   const parts = path.split('/').filter(Boolean)
 
+  if (parts[0] === 'admin' && parts[1] === 'campaigns' && parts[2] === 'new') {
+    return { name: 'admin-create-campaign' }
+  }
+  if (parts[0] === 'admin' && parts.length === 1) return { name: 'admin' }
   if (parts[0] === 'login') return { name: 'login' }
   if (parts[0] === 'register') return { name: 'register' }
   if (parts[0] === 'campaigns' && parts[1]) return { name: 'detail', id: parts[1] }
@@ -45,20 +51,32 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!loading && !isAuthenticated && !['login', 'register'].includes(route.name)) {
+    if (
+      !loading &&
+      !isAuthenticated &&
+      !['login', 'register', 'admin', 'admin-create-campaign'].includes(route.name)
+    ) {
       window.location.hash = '#/login'
     }
   }, [isAuthenticated, loading, route.name])
 
-  if (loading && !['login', 'register'].includes(route.name)) return null
+  if (
+    loading &&
+    !['login', 'register', 'admin', 'admin-create-campaign'].includes(route.name)
+  ) return null
 
   const currentRoute =
-    !isAuthenticated && !['login', 'register'].includes(route.name)
+    !isAuthenticated &&
+    !['login', 'register', 'admin', 'admin-create-campaign'].includes(route.name)
       ? { name: 'login' }
       : route
 
   let page
-  if (currentRoute.name === 'campaigns') {
+  if (currentRoute.name === 'admin-create-campaign') {
+    page = <AdminCampaignForm />
+  } else if (currentRoute.name === 'admin') {
+    page = <AdminDashboard />
+  } else if (currentRoute.name === 'campaigns') {
     // key forces a fresh filter state when arriving from a topic link
     page = <CampaignList key={currentRoute.category + currentRoute.status} initialCategory={currentRoute.category} initialStatus={currentRoute.status} />
   } else if (currentRoute.name === 'login') {
