@@ -10,14 +10,28 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  USER
+  SMALL_BUSINESS_OWNER
+  ADMIN
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
-  id           String     @id @default(uuid())
-  name         String     @db.VarChar(100)
-  email        String     @unique @db.VarChar(255)
-  passwordHash String     @map("password_hash") @db.VarChar(255)
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  campaigns    Campaign[]
+  id                String     @id @default(uuid())
+  name              String     @db.VarChar(100)
+  email             String     @unique @db.VarChar(255)
+  passwordHash      String     @map("password_hash") @db.VarChar(255)
+  role              UserRole   @default(USER)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  campaigns         Campaign[] @relation("CampaignOwner")
+  reviewedCampaigns Campaign[] @relation("CampaignReviewer")
 
   @@map("users")
 }
@@ -32,22 +46,28 @@ model Category {
 }
 
 model Campaign {
-  id          String    @id @default(uuid())
-  ownerId     String    @map("owner_id")
-  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  categoryId  Int?      @map("category_id")
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  title       String    @db.VarChar(200)
-  description String?   @db.Text
-  goalAmount  Decimal?  @map("goal_amount") @db.Decimal(12, 2)
-  status      String    @default("draft") @db.VarChar(20)
-  startDate   DateTime? @map("start_date") @db.Date
-  endDate     DateTime? @map("end_date") @db.Date
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id              String         @id @default(uuid())
+  ownerId         String         @map("owner_id")
+  owner           User           @relation("CampaignOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  categoryId      Int?           @map("category_id")
+  category        Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  title           String         @db.VarChar(200)
+  description     String?        @db.Text
+  goalAmount      Decimal?       @map("goal_amount") @db.Decimal(12, 2)
+  status          String         @default("draft") @db.VarChar(20)
+  approvalStatus  ApprovalStatus @default(PENDING) @map("approval_status")
+  rejectionReason String?        @map("rejection_reason") @db.Text
+  reviewedAt      DateTime?      @map("reviewed_at") @db.Timestamptz(3)
+  reviewedById    String?        @map("reviewed_by_id")
+  reviewedBy      User?          @relation("CampaignReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  startDate       DateTime?      @map("start_date") @db.Date
+  endDate         DateTime?      @map("end_date") @db.Date
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([ownerId])
   @@index([categoryId])
   @@index([status])
+  @@index([approvalStatus])
   @@map("campaigns")
 }

@@ -6,7 +6,7 @@ import { hashPassword, verifyPassword } from '../utils/password.js';
 import { serializeUser } from '../utils/serialize.js';
 
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, role } = req.body;
 
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (existing) {
@@ -14,7 +14,7 @@ export const register = asyncHandler(async (req, res) => {
   }
 
   const user = await prisma.user.create({
-    data: { name, email, passwordHash: await hashPassword(password) },
+    data: { name, email, role, passwordHash: await hashPassword(password) },
   });
 
   res.status(201).json({ user: serializeUser(user), token: signToken(user.id) });

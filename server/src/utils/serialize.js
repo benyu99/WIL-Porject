@@ -4,6 +4,7 @@ export const serializeUser = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
+  role: user.role,
   createdAt: user.createdAt.toISOString(),
 });
 
@@ -20,6 +21,12 @@ export const serializeCampaign = (campaign) => ({
   description: campaign.description ?? null,
   goalAmount: campaign.goalAmount == null ? null : Number(campaign.goalAmount),
   status: campaign.status,
+  approvalStatus: campaign.approvalStatus,
+  rejectionReason: campaign.rejectionReason ?? null,
+  reviewedAt: campaign.reviewedAt ? campaign.reviewedAt.toISOString() : null,
+  reviewedBy: campaign.reviewedBy
+    ? { id: campaign.reviewedBy.id, name: campaign.reviewedBy.name }
+    : null,
   startDate: toDateOnly(campaign.startDate),
   endDate: toDateOnly(campaign.endDate),
   category: campaign.category ? serializeCategory(campaign.category) : null,

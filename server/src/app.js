@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
+import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { campaignRouter } from './routes/campaign.routes.js';
 import { categoryRouter } from './routes/category.routes.js';
@@ -105,6 +106,7 @@ app.get(
 app.use('/api/auth', authLimiter, authRouter);
 app.use('/api/campaigns', campaignRouter);
 app.use('/api/categories', categoryRouter);
+app.use('/api/admin', adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
