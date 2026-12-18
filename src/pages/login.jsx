@@ -20,7 +20,9 @@ export default function LoginPage() {
       });
       window.location.hash = '#/campaigns';
     } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : String(loginError));
+      // Validation errors carry a details list; otherwise show the API message.
+      const detail = Array.isArray(loginError?.details) ? loginError.details[0]?.message : '';
+      setError(detail || (loginError instanceof Error ? loginError.message : String(loginError)));
     } finally {
       setIsSubmitting(false);
     }
@@ -39,7 +41,7 @@ export default function LoginPage() {
         <h2>Welcome back</h2>
         <p>Log in to explore your community.</p>
         <form id="login-form" onSubmit={handleSubmit}>
-          <label htmlFor="email">ID</label>
+          <label htmlFor="email">Email address</label>
           <input
             id="email"
             name="email"
@@ -55,7 +57,7 @@ export default function LoginPage() {
             type="password"
             autoComplete="current-password"
             minLength={8}
-            maxLength={128}
+            maxLength={72}
             required
           />
           {error && <p className="notice" role="alert">{error}</p>}
@@ -64,15 +66,6 @@ export default function LoginPage() {
           </button>
         </form>
         <a className="auth-switch" href="#/register">Register now</a>
-        <div className="notice demo-note">
-          <strong>Demo access</strong>
-          <br />
-          Email: demo@campaignconnect.test
-          <br />
-          Password: Demo123!
-          <br />
-          This is a front end simulation. No real account is created.
-        </div>
       </div>
     </section>
   );

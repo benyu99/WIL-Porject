@@ -6,6 +6,7 @@ import AdminDashboard from './pages/AdminDashboard'
 import AdminCampaignForm from './pages/AdminCampaignForm'
 import LoginPage from './pages/login'
 import RegisterPage from './pages/RegisterPage'
+import CampaignForm from './pages/CampaignForm'
 import { useAuth } from './hooks/useAuth'
 import { campaigns } from './data/campaigns'
 import './App.css'
@@ -26,6 +27,7 @@ function parseHash() {
   if (parts[0] === 'admin' && parts.length === 1) return { name: 'admin' }
   if (parts[0] === 'login') return { name: 'login' }
   if (parts[0] === 'register') return { name: 'register' }
+  if (parts[0] === 'campaigns' && parts[1] === 'new') return { name: 'new-campaign' }
   if (parts[0] === 'campaigns' && parts[1]) return { name: 'detail', id: parts[1] }
   if (parts[0] === 'campaigns') {
     return {
@@ -83,6 +85,8 @@ export default function App() {
     page = <LoginPage />
   } else if (currentRoute.name === 'register') {
     page = <RegisterPage />
+  } else if (currentRoute.name === 'new-campaign') {
+    page = <CampaignForm />
   } else if (currentRoute.name === 'detail') {
     const c = campaigns.find((x) => x.id === currentRoute.id)
     page = (

@@ -15,6 +15,9 @@ export default function Header({ route, user, onLogout }) {
         <nav aria-label="Main">
           {link('#/', 'Home', route.name === 'home')}
           {link('#/campaigns', 'Campaigns', route.name === 'campaigns')}
+          {user && user.role !== 'ADMIN'
+            ? link('#/campaigns/new', 'Post a campaign', route.name === 'new-campaign')
+            : null}
           {user ? (
             <>
               <span className="nav-link" role="status">
