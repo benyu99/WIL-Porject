@@ -1,10 +1,9 @@
 import { request, tokenStore } from './client.js';
 
-export async function register({ name, email, password }) {
-  const data = await request('/api/auth/register', {
-    method: 'POST',
-    body: { name, email, password },
-  });
+export async function register({ name, email, password, role }) {
+  const body = { name, email, password };
+  if (role) body.role = role;
+  const data = await request('/api/auth/register', { method: 'POST', body });
   tokenStore.set(data.token);
   return data.user;
 }
