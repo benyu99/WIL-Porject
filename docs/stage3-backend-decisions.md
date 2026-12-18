@@ -189,8 +189,11 @@ the development machine has no Render dashboard or API access. Instead:
 
 - **Email:** `stage3.admin@campaignconnect.test`
 - **Method:** the account was registered through the public API as a normal
-  user, then migration `20261209010000_bootstrap_admin_promotion` promoted it
-  to `ADMIN` during the Render deploy.
+  user, then promoted by migration `20261209010000_bootstrap_admin_promotion`.
+  On 18 December 2026 the account was no longer present (the Render database
+  appears to have been reset/recreated), so it was registered again and
+  promoted by `20261218000000_promote_admin_again`. Last verified 18 December
+  2026 with `role = ADMIN` and a successful approval flow.
 - **Password:** not stored in this repository or in this document. It is held
   by the project owner; rotate it before any real deployment.
 - **Recommended production path:** set `ADMIN_EMAIL` / `ADMIN_PASSWORD` and let
