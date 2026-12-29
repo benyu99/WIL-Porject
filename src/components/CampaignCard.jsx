@@ -1,32 +1,54 @@
-import { getStatus, formatDateRange } from '../data/campaigns'
-
-const slug = (s) => s.toLowerCase().replace(/\s+/g, '-')
+import {
+  getCampaignStatus,
+  formatDateRange,
+  formatGoal,
+  categoryColor,
+  categoryImage,
+} from '../utils/campaignView'
 
 export default function CampaignCard({ campaign }) {
-  const status = getStatus(campaign)
-  const isOnline = campaign.location.toLowerCase() === 'online'
+  const status = getCampaignStatus(campaign)
+  const category = campaign.category
+  const image = category ? categoryImage(category.slug) : ''
 
   return (
     <article className="card">
-      <div className={`card-image cat-${slug(campaign.category)}`}>
-        {campaign.image && <img src={campaign.image} alt="" loading="lazy" />}
-        <span className="chip-category">{campaign.category}</span>
+      <div className="card-image" style={{ '--cat': categoryColor(category?.slug) }}>
+        {image && (
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            onError={(event) => {
+              event.currentTarget.style.display = 'none'
+            }}
+          />
+        )}
+        <span className="chip-category">{category?.name || 'General'}</span>
       </div>
 
       <div className="card-body">
         <span className={`status status-${status.toLowerCase()}`}>{status}</span>
         <h3 className="card-title">{campaign.title}</h3>
-        <p className="card-desc">{campaign.description}</p>
+        <p className="card-desc">{campaign.description || 'No description yet.'}</p>
 
         <dl className="card-meta">
           <div>
             <dt>Dates</dt>
             <dd>{formatDateRange(campaign.startDate, campaign.endDate)}</dd>
           </div>
-          <div>
-            <dt>{isOnline ? 'Format' : 'Location'}</dt>
-            <dd>{isOnline ? 'Online' : campaign.location}</dd>
-          </div>
+          {campaign.goalAmount !== null && campaign.goalAmount !== undefined && (
+            <div>
+              <dt>Goal</dt>
+              <dd>{formatGoal(campaign.goalAmount)}</dd>
+            </div>
+          )}
+          {campaign.owner?.name && (
+            <div>
+              <dt>Organiser</dt>
+              <dd>{campaign.owner.name}</dd>
+            </div>
+          )}
         </dl>
 
         <a
