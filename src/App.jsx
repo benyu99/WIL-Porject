@@ -7,8 +7,8 @@ import AdminCampaignForm from './pages/AdminCampaignForm'
 import LoginPage from './pages/login'
 import RegisterPage from './pages/RegisterPage'
 import CampaignForm from './pages/CampaignForm'
+import CampaignDetail from './pages/CampaignDetail'
 import { useAuth } from './hooks/useAuth'
-import { campaigns } from './data/campaigns'
 import './App.css'
 
 // Tiny hash router, so no extra dependency is needed.
@@ -88,14 +88,7 @@ export default function App() {
   } else if (currentRoute.name === 'new-campaign') {
     page = <CampaignForm />
   } else if (currentRoute.name === 'detail') {
-    const c = campaigns.find((x) => x.id === currentRoute.id)
-    page = (
-      <main className="container page">
-        <a className="text-link" href="#/campaigns">Back to campaigns</a>
-        <h1 className="page-title">{c ? c.title : 'Campaign not found'}</h1>
-        <p className="page-intro">Campaign details page coming soon.</p>
-      </main>
-    )
+    page = <CampaignDetail id={currentRoute.id} />
   } else {
     page = <LandingPage />
   }

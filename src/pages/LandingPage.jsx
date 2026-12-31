@@ -1,10 +1,17 @@
-import { campaigns, getStatus, CATEGORIES } from '../data/campaigns'
+import { useCampaigns } from '../hooks/useCampaigns'
+import { useCategories } from '../hooks/useCategories'
+import { getCampaignStatus, categoryColor } from '../utils/campaignView'
 import CampaignCard from '../components/CampaignCard'
 
-const slug = (s) => s.toLowerCase().replace(/\s+/g, '-')
-
 export default function LandingPage() {
-  const featured = campaigns.filter((c) => getStatus(c) === 'Active').slice(0, 3)
+  const { items, loading, error, reload } = useCampaigns({ limit: 50 })
+  const { categories } = useCategories()
+
+  const active = items.filter((c) => getCampaignStatus(c) === 'Active')
+  const upcoming = items.filter((c) => getCampaignStatus(c) === 'Upcoming')
+  // Show what is running now; if nothing is, show what is coming up so the page is never empty.
+  const showingUpcoming = active.length === 0 && upcoming.length > 0
+  const featured = (showingUpcoming ? upcoming : active).slice(0, 3)
 
   return (
     <main>
@@ -26,41 +33,66 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="container section" aria-labelledby="topics-h">
-        <h2 id="topics-h" className="section-title">Pick a cause</h2>
-        <ul className="topic-list">
-          {CATEGORIES.map((cat) => {
-            const count = campaigns.filter((c) => c.category === cat).length
-            return (
-              <li key={cat}>
-                <a
-                  className={`topic cat-${slug(cat)}`}
-                  href={`#/campaigns?category=${encodeURIComponent(cat)}`}
-                >
-                  <span className="topic-name">{cat}</span>
-                  <span className="topic-count">
-                    {count} {count === 1 ? 'campaign' : 'campaigns'}
-                  </span>
-                </a>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      {categories.length > 0 && (
+        <section className="container section" aria-labelledby="topics-h">
+          <h2 id="topics-h" className="section-title">Pick a cause</h2>
+          <ul className="topic-list">
+            {categories.map((cat) => {
+              const count = items.filter((c) => c.category?.slug === cat.slug).length
+              return (
+                <li key={cat.id}>
+                  <a
+                    className="topic"
+                    style={{ '--cat': categoryColor(cat.slug) }}
+                    href={`#/campaigns?category=${encodeURIComponent(cat.slug)}`}
+                  >
+                    <span className="topic-name">{cat.name}</span>
+                    {!loading && !error && (
+                      <span className="topic-count">
+                        {count} {count === 1 ? 'campaign' : 'campaigns'}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
-      {featured.length > 0 && (
-        <section className="container section" aria-labelledby="now-h">
-          <div className="section-head">
-            <h2 id="now-h" className="section-title">Happening now</h2>
-            <a className="text-link" href="#/campaigns?status=Active">View all active</a>
+      <section className="container section" aria-labelledby="now-h">
+        <div className="section-head">
+          <h2 id="now-h" className="section-title">
+            {showingUpcoming ? 'Coming up soon' : 'Happening now'}
+          </h2>
+          <a
+            className="text-link"
+            href={showingUpcoming ? '#/campaigns?status=Upcoming' : '#/campaigns?status=Active'}
+          >
+            {showingUpcoming ? 'View all upcoming' : 'View all active'}
+          </a>
+        </div>
+        {loading && <p role="status">Loading campaigns…</p>}
+        {!loading && error && (
+          <div className="empty" role="alert">
+            <h2>Campaigns couldn’t be loaded</h2>
+            <p>{error.message}</p>
+            <button type="button" className="btn btn-primary" onClick={reload}>
+              Try again
+            </button>
           </div>
+        )}
+        {!loading && !error && featured.length === 0 && (
+          <p>No campaigns are running or scheduled yet. Check back soon, or post your own campaign.</p>
+        )}
+        {featured.length > 0 && (
           <div className="grid">
             {featured.map((c) => (
               <CampaignCard key={c.id} campaign={c} />
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       <section className="container section" aria-labelledby="how-h">
         <h2 id="how-h" className="section-title">How it works</h2>
@@ -71,11 +103,11 @@ export default function LandingPage() {
           </li>
           <li>
             <h3>Check the details</h3>
-            <p>Open a campaign to see its dates, location and what to bring.</p>
+            <p>Open a campaign to see its dates, goal and organiser.</p>
           </li>
           <li>
             <h3>Show up</h3>
-            <p>Join in person or online and pass it on to a friend.</p>
+            <p>Join in and pass it on to a friend.</p>
           </li>
         </ol>
       </section>
